@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: uzeed
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    environment:
+      PORT: 3001
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/uzeed
+      SESSION_SECRET: dev_secret_change_me
+      CORS_ORIGIN: http://localhost:3000
+      COOKIE_SECURE: "false"
+      KHIPU_RECEIVER_ID: "511091"
+      KHIPU_API_KEY: "changeme"
+      KHIPU_MERCHANT_SECRET: "changeme"
+      KHIPU_RETURN_URL: http://localhost:3000/billing/return
+      KHIPU_NOTIFY_URL: http://localhost:3001/billing/khipu/notify
+      MEMBERSHIP_DAYS: "30"
+    ports:
+      - "3001:3001"
+    depends_on:
+      - postgres
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:
